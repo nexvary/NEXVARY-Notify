@@ -20,12 +20,6 @@ func work() {
 func step() bool {
 	var id, ch, lease string
 	var attempt int
-	// A crashed process may already have transmitted the payload.
-	if r, err := db.Exec(`update jobs set state='UNKNOWN_RESULT',reason='reconcile',lease=null,dispatching=false where dispatching and state='PROCESSING' and due<=now()`); err == nil {
-		if n, _ := r.RowsAffected(); n > 0 {
-			return true
-		}
-	}
 	e := db.QueryRow(`with next as (select event,channel from jobs where not dispatching and channel<>'inapp' and state in ('QUEUED','PROCESSING','RETRYING') and due<=now() order by due limit 1 for update skip locked)
  update jobs j set state='PROCESSING',attempt=attempt+1,due=now()+interval '20 seconds',lease=gen_random_uuid() from next n where j.event=n.event and j.channel=n.channel returning j.event,j.channel,j.lease,j.failures+1`).Scan(&id, &ch, &lease, &attempt)
 	if e != nil {
@@ -94,12 +88,28 @@ func step() bool {
 }
 
 func inboxWorker(shard int) {
+	// Start with a short discovery round. Increase the equal per-app
+	// budget only while this shard has sustained demand.
+	quantum := 16
 	for i := 0; ; i++ {
-		n, e := drain(i%4 == 0, shard)
+		n, e := drain(i%4 == 0, shard, quantum)
+		if n >= int64(quantum) {
+			quantum = min(64, quantum*2)
+		} else {
+			quantum = 16
+		}
 		if e != nil {
 			time.Sleep(time.Second)
 		} else if n == 0 {
 			time.Sleep(25 * time.Millisecond)
 		}
+	}
+}
+
+// Only one sweeper per process. A crashed dispatch may have reached its destination.
+func reconcileExpired() {
+	for {
+		db.Exec(`update jobs set state='UNKNOWN_RESULT',reason='reconcile',lease=null,dispatching=false where dispatching and state='PROCESSING' and due<=now()`)
+		time.Sleep(time.Second)
 	}
 }

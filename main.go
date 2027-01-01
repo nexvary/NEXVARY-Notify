@@ -56,6 +56,9 @@ func main() {
 	db, e = sql.Open("postgres", os.Getenv("DATABASE_URL"))
 	must(e)
 	db.SetMaxOpenConns(24)
+	// Keep the four shards and external loops warm between batches.
+	db.SetMaxIdleConns(12)
+	db.SetConnMaxIdleTime(2 * time.Minute)
 	switch a[0] {
 	case "team", "project", "leave", "escalation", "unroute":
 		configureRoute(a)
@@ -63,7 +66,7 @@ func main() {
 		tx, err := db.Begin()
 		must(err)
 		defer tx.Rollback()
-		for _, path := range []string{"migrations/001.sql", "migrations/002.sql", "migrations/003.sql"} {
+		for _, path := range []string{"migrations/001.sql", "migrations/002.sql", "migrations/003.sql", "migrations/004.sql"} {
 			b, err := files.ReadFile(path)
 			must(err)
 			_, e = tx.Exec(string(b))
@@ -94,6 +97,8 @@ func main() {
 		}
 		must(s.ListenAndServe())
 	case "worker":
+		prepareDrains()
+		go reconcileExpired()
 		for k, p := range providers {
 			providers[k] = p.guarded()
 		}

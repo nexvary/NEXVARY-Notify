@@ -6,13 +6,17 @@ duration=int(sys.argv[1])
 if duration not in (300,1800,7200,86400): raise ValueError("unsupported duration")
 url=os.environ['NEXVARY_NOTIFY_URL']
 if url!='http://127.0.0.1:8080': raise ValueError("local only")
-headers={'Authorization':'Bearer '+os.environ['NEXVARY_NOTIFY_TOKEN']}
+multi=os.getenv('LAB_71')=='1'
+if not multi:headers={'Authorization':'Bearer '+os.environ['NEXVARY_NOTIFY_TOKEN']}
 run=uuid.uuid4().hex
 commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
 digest=lambda data:hashlib.sha256(data).hexdigest()
 binary=lambda:digest(pathlib.Path(os.environ['CTL']).read_bytes())
 candidate=binary()
-config=digest(json.dumps([url,duration,'mail.received','alice']).encode())
+config=digest(json.dumps([url,duration,'mail.received',multi]).encode())
+if multi:
+    from soak71 import Workload
+    workload=Workload(run)
 pids=[int(os.environ[k]) for k in ('API_PID','WORKER_PID')]
 hz=os.sysconf('SC_CLK_TCK')
 previous={}
@@ -33,7 +37,9 @@ with open(sys.argv[2],'x') as log:
         elapsed=time.monotonic()-start
         done=elapsed>=duration
         if binary()!=candidate: raise RuntimeError('binary changed')
-        if not done:
+        metrics={}
+        if multi:metrics=workload.tick(seq,done)
+        elif not done:
             event=dict(event_id=f'{run}-{seq}',recipient=dict(user_id='alice'),type='mail.received',resource_id='probe',priority=['LOW','CRITICAL'][seq%2])
             r=requests.post(url+'/api/v1/events',headers=headers,json=event,timeout=4)
             if r.status_code!=202: raise RuntimeError('admission')
@@ -41,7 +47,7 @@ with open(sys.argv[2],'x') as log:
             time.sleep(1)
             jobs=requests.get(url+'/api/v1/events/'+eid,headers=headers,timeout=4).json()
             if [j['state'] for j in jobs if j['channel']=='inapp']!=['PROVIDER_ACCEPTED']: raise RuntimeError('inbox')
-        row=dict(run=run,commit=commit,binary=candidate,config=config,seq=seq,prior=prior,
+        row=dict(metrics=metrics,run=run,commit=commit,binary=candidate,config=config,seq=seq,prior=prior,
                  utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),elapsed=elapsed,
                  duration=duration,processes=list(map(sample,pids)),complete=done)
         line=json.dumps(row,sort_keys=True)+'\n'

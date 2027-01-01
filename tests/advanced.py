@@ -99,11 +99,11 @@ wait(lambda:status(i)=='PROVIDER_ACCEPTED')
 sql("insert into jobs(event,channel,due,partition_id,urgency) values ('"+i+"','unavailable',now(),"+app+",3)")
 def failed():return sql("select state from jobs where event='"+i+"' and channel='unavailable'")
 for n in range(1,8):
- wait(lambda:failed()=='RETRYING')
- assert int(sql("select attempt from jobs where event='"+i+"' and channel='unavailable'"))==n
- assert sql("select due>now() from jobs where event='"+i+"' and channel='unavailable'")=='t'
- sql("update jobs set due=now() where event='"+i+"' and channel='unavailable'")
+ # A due-time update leaves RETRYING visible until the worker claims it.
+ # Verify the next attempt and advance its clock in one statement.
+ wait(lambda:sql(f"update jobs set due=now() where event='{i}' and channel='unavailable' and state='RETRYING' and attempt={n} and failures={n} and due>now() returning attempt")==str(n))
 wait(lambda:failed()=='FAILED')
+assert sql(f"select failures from jobs where event='{i}' and channel='unavailable'")=='8'
 call(sender,'events/'+i+'/replay',{},403)
 cli('replay',i,'unavailable')
 wait(lambda:failed()=='RETRYING')

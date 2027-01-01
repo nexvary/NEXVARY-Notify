@@ -18,3 +18,9 @@ For the supplemental Linux probe set CTL, API_PID, WORKER_PID and the local URL 
 Keep the digest separately. Verify with
 `python tests/verify_soak.py /tmp/rc1.jsonl "$(cat /tmp/rc1.digest)" 7200`.
 Durations are 300, 1800, 7200 and 86400 seconds. This single-sender probe does not replace multi-app load, failure injection or device qualification. The digest detects modification only when the independent copy is trusted.
+
+## RC2 labs
+
+Use fresh dedicated PostgreSQL databases named phase followed by digits on loopback port 55432. Set DATABASE_URL, CTL (absolute executable), LAB_DB and LAB_DIRECT=1 (psycopg 3). Run tests/load.py 10000 separately on the two binaries with identical settings, fresh migrations, one API and one worker. Use tests/fair71.py with only the API running. For tests/shared_limits.py start both API ports and one worker. For tests/upgrade_rc2.py supply PRIOR_CTL and a disposable clone of the 10k baseline. A binary-only rollback keeps migration 004. Never run the old migrator on the upgraded schema, as it would add a second job history trigger.
+
+Run nohup sh tests/run71.sh 7200 NEW_DIRECTORY with an empty database and free API port from the repository root. Use a separate database and directory for every duration. The 71-app pulse mode measures internal admission and acceptance. It does not simulate device acknowledgements or inject outages. Keep a separate trusted copy of the digest. Do not count an interrupted run.

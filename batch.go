@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"github.com/lib/pq"
 	"os"
@@ -119,18 +120,35 @@ func admitResult(ctx context.Context, app int, events []Event, duplicate *bool) 
 
 // A bounded slice per app prevents a large backlog occupying every slot.
 // Every fourth pass serves oldest due items regardless of priority.
-func drain(oldest bool, shard int) (int64, error) {
+var drains [2]*sql.Stmt
+
+func prepareDrains() {
+	for i := range drains {
+		stmt, err := db.Prepare(drainSQL(i == 1))
+		must(err)
+		drains[i] = stmt
+	}
+}
+
+func drainSQL(oldest bool) string {
 	order := "urgency desc,due"
 	if oldest {
 		order = "due"
 	}
-	r, err := db.Exec(`with picks as materialized (
+	return `with picks as materialized (
  select q.event from apps a cross join lateral (
  select event from jobs where partition_id=a.id and channel='inapp' and state in ('QUEUED','PROCESSING','RETRYING') and due<=now()
- order by `+order+` limit 16 for update skip locked) q where a.id%4=$1),
- decisions as materialized(select p.event,case when d.expires<=clock_timestamp() then 'EXPIRED' when not enabled then 'CANCELLED' when muted then 'QUEUED' else 'PROVIDER_ACCEPTED' end status,d.expires from picks p join route_policy d on d.id=p.event),
+ order by ` + order + ` limit $2 for update skip locked) q where a.id%4=$1),
+ decisions as materialized(select p.event,case when d.expires<=clock_timestamp() then 'EXPIRED' when not enabled then 'CANCELLED' when muted then 'QUEUED' else 'PROVIDER_ACCEPTED' end status,d.expires from picks p cross join lateral (select * from route_policy where id=p.event offset 0) d),
  finished as(update jobs j set state=status,attempt=attempt+1,lease=null,reason=case when status='CANCELLED' then 'policy' else '' end,due=case when status='QUEUED' then least(expires,now()+interval '5 seconds') else due end from decisions d where j.event=d.event and channel='inapp' returning j.event,j.state)
- update events set accepted=clock_timestamp() from finished where id=event and state='PROVIDER_ACCEPTED'`, shard)
+ update events set accepted=clock_timestamp() from finished where id=event and state='PROVIDER_ACCEPTED'`
+}
+func drain(oldest bool, shard, quantum int) (int64, error) {
+	i := 0
+	if oldest {
+		i = 1
+	}
+	r, err := drains[i].Exec(shard, quantum)
 	if err != nil {
 		return 0, err
 	}

@@ -7,6 +7,11 @@ export function recording(
   session: string,
   state:
     | "started"
+    | "storage.low"
+    | "battery.low"
+    | "connection.lost"
+    | "connection.restored"
+    | "guardian.alert"
     | "stopped"
     | "upload.completed"
     | "upload.failed"
@@ -14,9 +19,14 @@ export function recording(
     | "segment.saved",
   transition: string,
 ) {
-  if (!consent || state === "segment.saved") return Promise.resolve(false);
+  // The authenticated host supplies a stable transition ID for each change.
+  // Per-segment events stay local to avoid noisy periodic pushes.
+  const allowed = ["started", "stopped", "session.completed", "upload.completed",
+    "upload.failed", "storage.low", "battery.low", "connection.lost",
+    "connection.restored", "guardian.alert"];
+  if (consent !== true || !allowed.includes(state)) return Promise.resolve(false);
   return sender.send({
-    type: "recording." + state,
+    type: state === "guardian.alert" ? state : "recording." + state,
     userId,
     resourceId: session,
     id: transition,
