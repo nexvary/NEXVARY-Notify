@@ -1,0 +1,9 @@
+# Lab evidence
+
+Go 1.24.5 on Linux amd64, rootless Docker PostgreSQL 17, separate native API and worker. Tested binary SHA-256 0c40aa96510a62f33162e9d39c6645732add10097e07752c101f5c9ecd5fb101 built from the working tree before commit. Module verification, go vet, Go tests and repeated migration passed. checks.txt contains selected outputs. See PERFORMANCE.md for workloads.
+
+contract.py submitted 100 copies concurrently. device_acl.py used local ntfy 2.14.0 and checked read ACLs plus provider acceptance. lease.py killed the worker during a webhook and waited for lease expiry. advanced.py used psycopg with a separate phase database and 15-second waits after slow docker exec probes missed scheduled transitions. Earlier boundary checks crossed a minute or raced inbox drain. After waiting for readiness the dual-API check rejected request 601. fault.py injected SQL errors, without filling storage. Local pg_dump, restore into a new DB and credential quarantine took 29.525 s together. Restored 100000 distinct accepted run records, zero active credentials. No pending external jobs exercised in this restore. Full-service RPO/RTO unmeasured.
+
+PHP CLI 8.3 and 8.5 ran adapters.php, mail.php and result.php. Composer installed from a local path on 8.3 with networking disabled. Kotlin 2.1.21 compiled and ran KotlinSession.kt over loopback TLS with a local trust store. Python example passed. Chromium Playwright and axe checked overview, users and inbox, plus navigation through twenty sections. Earlier screenshots use the same dashboard source. Synthetic verifier tests rejected modified, truncated and duplicated logs. Neither long soak ran.
+
+The Bash registration and Python example in the integration contract took 1.53 seconds on the warmed local lab, excluding installation and service startup.
