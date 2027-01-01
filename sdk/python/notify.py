@@ -1,11 +1,11 @@
 import os, uuid, requests
 from urllib.parse import urlsplit
 
-def send(event, user_id, resource_id, key=None):
+def send(event, user_id, resource_id, key=None, ttl=3600):
     url = os.getenv('NEXVARY_NOTIFY_URL', '')
     if os.getenv('NEXVARY_NOTIFY_ENABLED') != 'true':
         return False
-    body = dict(type=event, recipient=dict(user_id=user_id),
+    body = dict(type=event, ttl_seconds=ttl, recipient=dict(user_id=user_id),
                 resource_id=resource_id, event_id=key or uuid.uuid4().hex)
     for _ in range(2):
         try:

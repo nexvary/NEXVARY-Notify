@@ -1,7 +1,7 @@
 import os,sys,time,subprocess as sp,requests,concurrent.futures as cf,statistics,uuid,json
 run=uuid.uuid4().hex[:10]
 def sql(q):
- return sp.check_output(['docker','exec','-i','pg','psql','-XAtq','-v','ON_ERROR_STOP=1','-U','postgres'],input=q.encode()).decode().strip()
+ return sp.check_output(['docker','exec','-i','pg','psql','-XAtq','-v','ON_ERROR_STOP=1','-U','postgres','-d',os.getenv('LAB_DB','postgres')],input=q.encode()).decode().strip()
 N=int(sys.argv[1]);start=time.monotonic()
 keys=sql(f"""
 insert into apps(org,product,env,allowed) select '{run}-'||i%10,'app'||i,'testing',array['mail.received'] from generate_series(0,70)i;

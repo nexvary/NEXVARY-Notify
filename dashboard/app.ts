@@ -24,6 +24,7 @@ async function render() {
   el("mode").ariaLabel = t("تغيير المظهر", "Theme");
   el("login").textContent = t("دخول", "Sign in");
   el("token").placeholder = t("رمز الدخول", "Access token");
+  el("token").ariaLabel = el("token").placeholder;
   el("role").ariaLabel = t("الدور", "Role");
   el("role").children[0].textContent = t("الإدارة", "Admin");
   el("role").children[1].textContent = t("المستخدم", "User");
@@ -34,7 +35,7 @@ async function render() {
     form.hidden = true;
     el("msg").textContent = "";
     let top = node("div", "", "line"),
-      actions = node("nav"),
+      actions = node("div","","line"),
       heading = node("div");
     heading.append(
       node(
@@ -120,6 +121,7 @@ async function render() {
       log = node("table"),
       filter = document.createElement("input");
     filter.placeholder = t("بحث في العمليات", "Filter actions");
+    filter.ariaLabel = filter.placeholder;
     filter.oninput = () => {
       log.replaceChildren();
       for (let a of x.audit || [])
@@ -129,6 +131,125 @@ async function render() {
     filter.dispatchEvent(new Event("input"));
     audit.append(node("h2", t("سجل التدقيق", "Audit log")), filter, log);
     root.append(g, pair, audit);
+    const data = await call("inventory");
+    const menu = document.createElement("select");
+    menu.ariaLabel = t("أقسام الإدارة", "Admin sections");
+    const sections: [string, string, any[]][] = [
+      ["نظرة عامة", "Overview", []],
+      [
+        "التطبيقات",
+        "Applications",
+        [{ product: x.product,project:data.project, environment: x.environment }],
+      ],
+      ["المؤسسات", "Organizations", [{ org: x.org }]],
+      ["المستخدمون", "Users", data.users],
+      ["الأجهزة", "Devices", data.devices],
+      [
+        "أنواع الأحداث",
+        "Event types",
+        x.types.map((kind: string) => ({ kind })),
+      ],
+      ["الإشعارات", "Notifications", data.events],
+      [
+        "القوالب",
+        "Templates",
+        Object.entries(data.templates).map(([id, tr]) => ({
+          id,
+          ...(tr as object),
+        })),
+      ],
+      ["الاشتراكات", "Subscriptions", data.subscriptions],
+      ["قنوات التسليم", "Delivery providers", x.queue || []],
+      ["سجلات التسليم", "Delivery logs", data.logs],
+      ["الإخفاقات", "Failed notifications", data.failed],
+      [
+        "الطابور",
+        "Queue",
+        (x.queue || []).filter((j: any) =>
+          ["QUEUED", "PROCESSING", "RETRYING"].includes(j.state),
+        ),
+      ],
+      ["الوصول إلى API", "API access", data.access],
+      [
+        "الأدوار",
+        "Roles",
+        [
+          { role: "admin", scope: "overview · inventory · enroll" },
+          { role: "device", scope: "own inbox · preferences" },
+          { role: "sender", scope: "allowed events" },
+        ],
+      ],
+      ["سجل التدقيق", "Audit log", x.audit || []],
+      ["التحليلات", "Analytics", [m]],
+      ["صحة النظام", "System health", [await call("ready")]],
+      [
+        "النسخ والاستعادة",
+        "Backup and restore",
+        [
+          {
+            operator: "./backup.sh /secure/new.dump",
+            restore: "./restore.sh /secure/new.dump restore_review",
+          },
+        ],
+      ],
+      [
+        "الإعدادات",
+        "Settings",
+        [{ environment: x.environment, queue_limit: data.limit }],
+      ],
+    ];
+    sections.forEach(([a, b], i) => menu.add(new Option(t(a, b), String(i))));
+    const detail = node("article"),
+      title = node("h2"),
+      grid = node("table");
+    const search = document.createElement("input");
+    search.placeholder = t("البحث ضمن النتائج", "Search results");
+    search.ariaLabel = search.placeholder;
+    let matches: any[] = [];
+    const download = button(t("تصدير النتائج", "Export results"), () => {
+      let a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(matches)]));
+      a.download = "notify-" + menu.value + ".json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    function update() {
+      let i = Number(menu.value),
+        [a, b, rows] = sections[i];
+      detail.hidden = i === 0;
+      for (const element of [g, pair, audit]) element.hidden = i !== 0;
+      title.textContent = t(a, b);
+      matches = rows.filter((o) =>
+        JSON.stringify(o).toLowerCase().includes(search.value.toLowerCase()),
+      );
+      grid.replaceChildren();
+      if (matches.length) {
+        row(grid, Object.keys(matches[0]), "th");
+        matches.forEach((v) => row(grid, Object.values(v)));
+      } else row(grid, [t("لا توجد نتائج", "No results")]);
+    }
+    search.oninput = update;
+    menu.onchange = () => {
+      search.value = "";
+      update();
+    };
+    detail.append(
+      title,
+      node(
+        "small",
+        t(
+          "نطاق التطبيق الحالي · حتى 100 سجل",
+          "Current application · up to 100 records",
+        ),
+      ),
+      node("br"),
+      search,
+      download,
+      grid,
+    );
+    root.insertBefore(menu, g);
+    root.append(detail);
+    update();
   } catch {
     root.replaceChildren();
     form.hidden = false;

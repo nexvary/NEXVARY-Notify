@@ -9,7 +9,6 @@ create table if not exists events(
  id uuid primary key default gen_random_uuid(),app int,uid text,external_id text not null,kind text not null,resource text not null,priority int not null,created timestamptz default now(),expires timestamptz not null,accepted timestamptz,ack timestamptz,seen timestamptz,unique(app,external_id),foreign key(app,uid) references members);
 create table if not exists jobs(
  event uuid references events on delete cascade,channel text,state text default 'QUEUED',due timestamptz not null,attempt int default 0,lease uuid,reason text,primary key(event,channel));
-create index if not exists runnable on jobs(due) where state in ('QUEUED','PROCESSING','RETRYING');
 create index if not exists inbox on events(app,uid,created desc);
 create table if not exists audit(app int, action text, entity uuid, at timestamptz default now());
 create index if not exists device_lookup on credentials(app,uid) where not revoked;

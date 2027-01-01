@@ -4,7 +4,7 @@ The title is a target. Measured timings cover cached startup and an automated Py
 
 ```bash
 ./install.sh
-ctl() { docker compose exec -T api /notifyctl "$@"; }
+ctl() { docker compose run --rm -T --no-deps migrate "$@"; }
 ctl doctor
 read -r app sender_id sender < <(ctl app create sandbox nexvary.demo testing mail.received)
 read -r _ device user < <(ctl device "$app" alice)
@@ -27,3 +27,17 @@ unset user sender admin
 ```
 
 A duplicate key returns the original event UUID. To try another event use a new stable identifier. A second app registration with identical organization, product and environment fails. Use app list and rotate the existing credential instead.
+
+## Routing exercises
+
+Use an additional disposable project and active team members. Operator changes are scoped by the numeric app ID. Verify permissions before allowing escalation.
+
+```bash
+ctl project "$app" messaging
+ctl team "$app" oncall alice
+ctl escalation "$app" mail.received alice 300
+ctl unroute "$app" mail.received
+ctl leave "$app" oncall alice
+```
+
+See API.md for the sender calls. Use /playground.html with a disposable user token to inspect the inbox. With a private descriptor file containing {"version":1,"template":"balance_low","locale":"ar"}, run notifyctl template validate FILE on the host. Operators can issue a new credential with ctl token rotate CREDENTIAL_UUID. Record the returned replacement privately.

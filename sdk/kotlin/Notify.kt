@@ -1,12 +1,12 @@
 package com.nexvary.notify
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 // Invoke from an IO dispatcher. Supply a short-lived device credential.
 class Notify(private val base:String,private val deviceToken:String){
  fun subscribe(type:String):Boolean = runCatching {
   require(type.matches(Regex("[A-Za-z0-9._-]{1,128}")))
   require(base.startsWith("https://"))
-  val c=URL("$base/api/v1/subscriptions").openConnection() as HttpURLConnection
+  val c=URI("$base/api/v1/subscriptions").toURL().openConnection() as HttpURLConnection
   try{
    c.instanceFollowRedirects=false
    c.connectTimeout=2000

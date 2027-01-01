@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/tls"
 	"database/sql"
 	"embed"
 	"encoding/hex"
@@ -42,6 +43,12 @@ func main() {
 	if local(a) {
 		return
 	}
+	if role := os.Getenv("RUNTIME_ROLE"); role != "" {
+		if role != "notify_api" && role != "notify_worker" {
+			log.Fatal("invalid runtime role")
+		}
+		must(os.Setenv("DATABASE_URL", "postgres://"+role+":"+readPassword("/run/secrets/"+role)+"@db/notify?sslmode=disable"))
+	}
 	if os.Getenv("DATABASE_URL") == "" {
 		log.Fatal("DATABASE_URL required")
 	}
@@ -50,10 +57,20 @@ func main() {
 	must(e)
 	db.SetMaxOpenConns(24)
 	switch a[0] {
+	case "team", "project", "leave", "escalation", "unroute":
+		configureRoute(a)
 	case "migrate":
-		b, _ := files.ReadFile("migrations/001.sql")
-		_, e = db.Exec(string(b))
-		must(e)
+		tx, err := db.Begin()
+		must(err)
+		defer tx.Rollback()
+		for _, path := range []string{"migrations/001.sql", "migrations/002.sql"} {
+			b, err := files.ReadFile(path)
+			must(err)
+			_, e = tx.Exec(string(b))
+			must(e)
+		}
+		must(tx.Commit())
+		configureRuntime()
 	case "server":
 		d, _ := fs.Sub(files, "dashboard")
 		http.Handle("/", http.FileServer(http.FS(d)))
@@ -65,12 +82,25 @@ func main() {
 		if os.Getenv("CONTAINER") == "1" {
 			s.Addr = ":8080"
 		}
+		s.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
+			w.Header().Set("Referrer-Policy", "no-referrer")
+			http.DefaultServeMux.ServeHTTP(w, r)
+		})
+		if cert, key := os.Getenv("TLS_CERT_FILE"), os.Getenv("TLS_KEY_FILE"); cert != "" || key != "" {
+			s.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+			must(s.ListenAndServeTLS(cert, key))
+		}
 		must(s.ListenAndServe())
 	case "worker":
 		for k, p := range providers {
 			providers[k] = p.guarded()
 		}
-		for i := 0; i < 8; i++ {
+		for shard := 0; shard < 4; shard++ {
+			go inboxWorker(shard)
+		}
+		for i := 0; i < 4; i++ {
 			go work()
 		}
 		select {}
@@ -97,6 +127,9 @@ func main() {
 			must(tx.QueryRow("insert into apps(org,product,env,allowed) values($1,$2,$3,$4) returning id", a[2], a[3], a[4], pq.Array(strings.Split(a[5], ","))).Scan(&app))
 			role = "sender"
 		case "admin":
+			if len(a) != 2 {
+				log.Fatal("admin APP")
+			}
 			app = a[1]
 			role = "admin"
 		case "token":
@@ -108,7 +141,7 @@ func main() {
 			if len(a) == 3 && a[1] == "revoke" {
 				_, e = tx.Exec("update credentials set revoked=true where device=$1 and role='device'", a[2])
 				must(e)
-				_, e = tx.Exec("insert into audit select app,'revoke',device,now() from credentials where device=$1 and role='device'", a[2])
+				_, e = tx.Exec("insert into audit(app,action,entity,at) select app,'revoke',device,now() from credentials where device=$1 and role='device'", a[2])
 				must(e)
 				must(tx.Commit())
 				return
@@ -133,14 +166,20 @@ func main() {
 		if len(a) != 3 {
 			log.Fatal("replay EVENT_UUID CHANNEL")
 		}
-		_, e = db.Exec("with r as(update jobs set state='QUEUED',attempt=0,due=now() from events where event=id and id=$1 and channel=$2 and state='FAILED' and expires>now() returning app,event) insert into audit(app,action,entity) select app,'replay',event from r", a[1], a[2])
+		_, e = db.Exec("with r as(update jobs set state='QUEUED',attempt=0,failures=0,due=now() from events where event=id and id=$1 and channel=$2 and state='FAILED' and expires>now() returning app,event) insert into audit(app,action,entity) select app,'replay',event from r", a[1], a[2])
 		must(e)
 	case "queue":
 		rows("select channel,state,count(*) from jobs group by 1,2")
 	case "delivery":
+		if len(a) != 3 || a[1] != "inspect" {
+			log.Fatal("delivery inspect UUID")
+		}
 		rows("select channel,state,attempt,reason from jobs where event=$1", a[2])
 	case "purge":
-		_, e = db.Exec("delete from events where expires<now()-make_interval(days=>$1) and $1::int>=1", a[1])
+		if len(a) != 2 {
+			log.Fatal("purge DAYS")
+		}
+		_, e = db.Exec("with removed as(delete from events where expires<now()-make_interval(days=>$1) and $1::int>=1 returning app) insert into audit(app,action) select distinct app,'purge' from removed", a[1])
 		must(e)
 	default:
 		log.Fatal("unknown command")

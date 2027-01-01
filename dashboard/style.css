@@ -113,3 +113,30 @@ progress {
 [hidden] {
   display: none !important;
 }
+main > section > select {
+  margin-block: 18px;
+}
+article section {
+  margin-top: 18px;
+  border-top: 1px solid var(--nx-border);
+  padding-block: 14px;
+}
+article section strong {
+  letter-spacing: normal;
+  font-size: 16px;
+}
+article section .line {
+  padding: 8px 0;
+}
+article input[type="checkbox"] {
+  accent-color: var(--nx-positive);
+}
+article summary {
+  cursor: pointer;
+}
+article table {
+  overflow-wrap: anywhere;
+}
+article[hidden] {
+  display: none;
+}

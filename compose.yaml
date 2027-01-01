@@ -3,6 +3,7 @@ x-runtime: &runtime
   build: .
   environment:
     DATABASE_URL: postgres://notify:${PG_PASSWORD:?generate hex password}@db/notify?sslmode=disable
+    PROVISION_RUNTIME: '1'
     CONTAINER: '1'
   networks: [private]
   read_only: true
@@ -24,18 +25,27 @@ services:
   migrate:
     <<: *runtime
     command: migrate
+    secrets: [notify_api, notify_worker]
     depends_on:
       db:
         condition: service_healthy
   api:
     <<: *runtime
     command: server
+    secrets: [notify_api]
+    environment:
+      CONTAINER: "1"
+      RUNTIME_ROLE: notify_api
     ports: ["127.0.0.1:8084:8080"]
     networks: [private, edge]
     restart: unless-stopped
   worker:
     <<: *runtime
     command: worker
+    secrets: [notify_worker]
+    environment:
+      CONTAINER: "1"
+      RUNTIME_ROLE: notify_worker
     restart: unless-stopped
 networks:
   private:
@@ -43,3 +53,8 @@ networks:
   edge: {}
 volumes:
   data: {}
+secrets:
+  notify_api:
+    file: .runtime/notify_api
+  notify_worker:
+    file: .runtime/notify_worker

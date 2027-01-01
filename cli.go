@@ -15,6 +15,11 @@ const sample = "NEXVARY_NOTIFY_ENABLED=false\nNEXVARY_NOTIFY_URL=http://127.0.0.
 
 func local(a []string) bool {
 	switch a[0] {
+	case "template":
+		if len(a) != 3 || a[1] != "validate" {
+			log.Fatal("template validate FILE")
+		}
+		must(validateTemplate(a[2]))
 	case "init", "integrate", "integration":
 		f := flag.NewFlagSet("integrate", flag.ExitOnError)
 		framework := f.String("framework", "", "project")
