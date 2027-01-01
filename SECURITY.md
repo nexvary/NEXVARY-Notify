@@ -1,0 +1,7 @@
+# Lab security model
+
+Use synthetic opaque resource IDs only. Never send message text, addresses, media, storage links, location or call data. Reauthorize access at the source product. The service stores event type and identifiers in plaintext. Restrict PostgreSQL, local backups and Docker access. Use encrypted volumes. Backup files contain credential digests and identifiers. No managed key store, database row policies, automatic encryption or production TLS configuration is provided.
+
+Credentials are generated from 32 random bytes and stored as SHA-256 digests with 30-day expiry. The operator CLI prints the secret once. Rotate with token rotate CREDENTIAL_UUID and revoke devices with device revoke DEVICE_UUID. CLI actions require database access. Keep secrets out of history and logs. The purge DAYS command deletes events that expired more than that many days ago, including idempotency records. Audit and credential retention need independent review.
+
+Push is generic. The ntfy lab uses shared per-member topics. Disable it outside the lab until per-device ACL synchronization, revocation races and credential separation are resolved. An in-flight external request may complete after revocation. No server credential belongs on a phone or web client. Rate limits are local and apply after authentication. Queue quotas, denial-of-service defenses, redaction review and independent security assessment are outstanding.

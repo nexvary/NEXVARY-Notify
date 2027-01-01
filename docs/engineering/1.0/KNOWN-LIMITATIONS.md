@@ -1,0 +1,3 @@
+# Open release risks
+
+See REMAINING.csv. Operator-only provisioning, shared application authorization, basic local limits and incomplete mobile credential lifecycle restrict this build to synthetic labs. Jobs can starve behind large bursts. Muted attempts count toward the retry counter. Device checks are evaluated before provider calls and cannot retract a request already sent. Templates, rich actions, recurring schedules and Web Push are missing. The dashboard covers an app overview and inbox, not the full administration suite. No stability qualification, external SLA, compliance certification or integration acceptance has been attained.
