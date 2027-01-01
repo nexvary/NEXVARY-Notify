@@ -21,7 +21,7 @@ call(key,'events',dict(event,type='fax.sent'),403)
 call(key,'events',dict(event,org='spoof'),400)
 call(key,'events/batch',[event,dict(event,resource_id='')],400)
 with cf.ThreadPoolExecutor(6) as pool:
- ids=list(pool.map(lambda _:call(key,'events',event,202)['ids'][0],range(10)))
+ ids=list(pool.map(lambda _:call(key,'events',event,202)['ids'][0],range(100)))
 assert len(set(ids))==1
 item=ids[0]
 for _ in range(30):

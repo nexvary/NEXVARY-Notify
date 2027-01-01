@@ -1,1 +1,1 @@
-{"name":"nexvary/notify","version":"1.0.0","autoload":{"classmap":["Notify.php"]},"require":{"php":">=8.1"}}
+{"name":"nexvary/notify","version":"1.0.0-RC1","autoload":{"classmap":["Notify.php"]},"require":{"ext-curl":"*","php":">=8.1"}}

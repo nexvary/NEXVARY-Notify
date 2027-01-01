@@ -39,5 +39,5 @@ try:
 finally:
  sql(f'drop trigger simulate_commit_{app} on jobs; drop function simulate_commit_{app}()')
 one=call(k,'events',event,202)
-assert call(k,'events',event,202)==one
+assert call(k,'events',event,202)['ids']==one['ids']
 print('PASS deferred commit failure rolls back outbox and client retry is idempotent')

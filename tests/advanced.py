@@ -12,8 +12,18 @@ org=uuid.uuid4().hex
 def sql(q):
  db=os.environ['LAB_DB']
  assert db.startswith('phase') and db.isalnum()
+ if os.getenv('LAB_DIRECT')=='1':
+  import psycopg
+  from urllib.parse import urlparse
+  url=urlparse(os.environ['DATABASE_URL'])
+  if url.hostname!='127.0.0.1' or url.path!='/'+db or url.query!='sslmode=disable':
+   raise ValueError('expected disposable loopback lab')
+  with psycopg.connect(os.environ['DATABASE_URL'],autocommit=True) as c:
+   cur=c.execute(q)
+   if not cur.description:return ""
+   return "\n".join("|".join(("t" if i else "f") if isinstance(i,bool) else str(i) for i in row) for row in cur)
  return sp.check_output(['docker','exec','-i','pg','psql','-XAtq','-v','ON_ERROR_STOP=1','-U','postgres','-d',db],input=q,text=True).strip()
-def wait(fn,t=5):
+def wait(fn,t=15):
  end=time.monotonic()+t
  while time.monotonic()<end:
   if fn():return

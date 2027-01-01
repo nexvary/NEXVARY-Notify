@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"sync"
+
 	"time"
 )
 
@@ -31,20 +31,7 @@ type Event struct {
 }
 
 var priorities = map[string]int{"": 3, "LOW": 1, "NORMAL": 2, "HIGH": 3, "URGENT": 4, "CRITICAL": 5}
-var mu sync.Mutex
-var counters = map[string]int{}
-var minute int64
 
-func limit(k string) bool {
-	mu.Lock()
-	defer mu.Unlock()
-	if t := time.Now().Unix() / 60; t != minute {
-		minute = t
-		counters = map[string]int{}
-	}
-	counters[k]++
-	return counters[k] > 600
-}
 func api(w http.ResponseWriter, r *http.Request) {
 	rid := secret()[:20]
 	h := w.Header()
@@ -80,7 +67,18 @@ func api(w http.ResponseWriter, r *http.Request) {
 		fail(401)
 		return
 	}
-	if limit(k) {
+	var exceeded bool
+	if err := db.QueryRowContext(r.Context(), `with scopes as (
+ select unnest(array['org:'||org,'app:'||id,'credential:'||$2,'endpoint:'||id||':'||$3,'member:'||id||':'||$4]) scope,
+ unnest(array[30000,6000,600,4000,1800]) ceiling from apps where id=$1
+ ), counts as (insert into api_usage select date_trunc('minute',statement_timestamp()),scope,1 from scopes order by scope
+ on conflict(bucket,scope) do update set hits=api_usage.hits+1 returning scope,hits)
+ select bool_or(hits>ceiling) from counts join scopes using(scope)`, app, device, r.Method+" "+strings.SplitN(p, "/", 2)[0], role+":"+user).Scan(&exceeded); err != nil {
+		fail(503)
+		return
+	}
+	if exceeded {
+		h.Set("Retry-After", strconv.Itoa(60-time.Now().Second()))
 		fail(429)
 		return
 	}
@@ -208,13 +206,14 @@ func api(w http.ResponseWriter, r *http.Request) {
 			fail(400)
 			return
 		}
-		ids, code := admit(r.Context(), app, es)
+		duplicate := true
+		ids, code := admitResult(r.Context(), app, es, &duplicate)
 		if code != 0 {
 			fail(code)
 			return
 		}
 		w.WriteHeader(202)
-		out(M{"ids": ids})
+		out(M{"ids": ids, "duplicate": duplicate})
 		return
 	}
 	if role == "sender" && len(parts) == 3 && parts[0] == "events" && parts[2] == "cancel" && r.Method == "POST" {
@@ -317,6 +316,9 @@ func api(w http.ResponseWriter, r *http.Request) {
 		}
 		q = "with m as (update members set filtered=true where app=$1 and uid=$2) insert into subscriptions values($1,$2,$3) on conflict do nothing"
 		args = append(args, v.Type)
+	case "DELETE devices/all":
+		q = "with c as(update credentials set revoked=true where app=$1 and uid=$2 and not revoked returning app,device) insert into audit(app,action,entity,actor) select app,'logout_all',device,$3 from c"
+		args = append(args, device)
 	case "GET devices":
 		out(M{"id": device})
 		return

@@ -63,7 +63,7 @@ func main() {
 		tx, err := db.Begin()
 		must(err)
 		defer tx.Rollback()
-		for _, path := range []string{"migrations/001.sql", "migrations/002.sql"} {
+		for _, path := range []string{"migrations/001.sql", "migrations/002.sql", "migrations/003.sql"} {
 			b, err := files.ReadFile(path)
 			must(err)
 			_, e = tx.Exec(string(b))
@@ -176,6 +176,8 @@ func main() {
 		}
 		rows("select channel,state,attempt,reason from jobs where event=$1", a[2])
 	case "purge":
+		_, e = db.Exec("delete from api_usage where bucket<now()-interval '1 day'")
+		must(e)
 		if len(a) != 2 {
 			log.Fatal("purge DAYS")
 		}

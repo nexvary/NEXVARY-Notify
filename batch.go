@@ -10,6 +10,9 @@ import (
 // Serialize quota admission per app. The event upsert and all channel jobs
 // share a transaction. Roll back the entire batch on any conflicting key.
 func admit(ctx context.Context, app int, events []Event) ([]string, int) {
+	return admitResult(ctx, app, events, nil)
+}
+func admitResult(ctx context.Context, app int, events []Event, duplicate *bool) ([]string, int) {
 	payload := []M{}
 	seen := map[string]Event{}
 	for _, v := range events {
@@ -71,8 +74,10 @@ func admit(ctx context.Context, app int, events []Event) ([]string, int) {
  on conflict(app,external_id) do update set external_id=excluded.external_id where (events.uid,events.kind,events.resource,events.priority,events.template,events.locale,events.target,events.category,events.group_key,events.action,events.original_delay,events.team,events.parent) is not distinct from (excluded.uid,excluded.kind,excluded.resource,excluded.priority,excluded.template,excluded.locale,excluded.target,excluded.category,excluded.group_key,excluded.action,excluded.original_delay,excluded.team,excluded.parent)
  returning id,external_id,priority,xmax=0 fresh),
  queued as(insert into jobs(event,channel,due,partition_id,urgency)
- select id,c,now()+delay*interval '1 second',$1,priority from saved join input on external_id=k cross join unnest($3::text[]) c where fresh and (c<>'webpush' or u=$4) and ((target='' and parent='') or c='inapp'))
- select external_id,id from saved`, app, string(b), pq.Array(channels), pushUser)
+ select id,case when c='ntfy' then 'ntfy:'||d.device else c end,now()+delay*interval '1 second',$1,priority from saved join input on external_id=k cross join unnest($3::text[]) c
+ left join credentials d on c='ntfy' and d.app=$1 and d.uid=u and not d.revoked and d.expires>now() and (target='' or target=d.device::text)
+ where fresh and (c<>'ntfy' or d.device is not null) and (c<>'webpush' or u=$4) and ((target='' and parent='') or c='inapp' or (c='ntfy' and parent='')))
+ select external_id,id,fresh from saved`, app, string(b), pq.Array(channels), pushUser)
 	if e != nil {
 		return nil, 503
 	}
@@ -80,10 +85,14 @@ func admit(ctx context.Context, app int, events []Event) ([]string, int) {
 	ids := map[string]string{}
 	for rows.Next() {
 		var k, id string
-		if rows.Scan(&k, &id) != nil {
+		var fresh bool
+		if rows.Scan(&k, &id, &fresh) != nil {
 			return nil, 503
 		}
 		ids[k] = id
+		if duplicate != nil && fresh {
+			*duplicate = false
+		}
 	}
 	if rows.Err() != nil {
 		return nil, 503

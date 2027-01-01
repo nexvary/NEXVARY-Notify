@@ -63,6 +63,7 @@ paths:
                 type: object
                 additionalProperties: false
                 properties:
+                  duplicate: {type: boolean, description: All event IDs already existed}
                   ids:
                     type: array
                     items:
@@ -102,6 +103,7 @@ paths:
                 type: object
                 additionalProperties: false
                 properties:
+                  duplicate: {type: boolean, description: All event IDs already existed}
                   ids:
                     type: array
                     items:
@@ -367,6 +369,12 @@ paths:
                 required:
                 - request_id
                 - error
+  /devices/all:
+    delete:
+      summary: Revoke all device credentials for this member in this application
+      responses:
+        "200": {description: Revoked}
+        "401": {description: Invalid credential}
   /devices:
     get:
       summary: device · get devices

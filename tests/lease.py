@@ -15,6 +15,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
  def log_message(self,*args):pass
  def do_POST(self):
   assert self.headers['Authorization']=='Bearer '+os.environ['LAB_HOOK_TOKEN']
+  assert self.headers["Idempotency-Key"]==i+":webhook"
   visits.append(time.monotonic())
   if len(visits)==1:
    started.set()
@@ -33,9 +34,8 @@ try:
  w=sp.Popen([ctl,'worker'])
  time.sleep(22)
  rows=requests.get(url+'events/'+i,headers=headers,timeout=5).json()
- assert len(visits)==2 and visits[1]-visits[0]>18
- assert all(j['state']=='PROVIDER_ACCEPTED' for j in rows)
- assert {j['channel']:j['attempt'] for j in rows}=={'inapp':1,'webhook':2}
- print("PASS interrupted lease, external redelivery after %.2fs, single inbox acceptance"%(visits[1]-visits[0]))
+ assert len(visits)==1
+ assert {j["channel"]:j["state"] for j in rows}=={"inapp":"PROVIDER_ACCEPTED","webhook":"UNKNOWN_RESULT"}
+ print("PASS crashed dispatch fenced, uncertain result retained, one external attempt")
 finally:
  w.terminate();w.wait();srv.shutdown()

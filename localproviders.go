@@ -40,12 +40,13 @@ func (p Provider) guarded() Provider {
 	}
 }
 func init() {
-	providers["webhook"] = func(_ int, _ string, _ int) bool {
+	providers["webhook"] = func(_ int, delivery string, _ int) bool {
 		key := os.Getenv("LAB_HOOK_TOKEN")
 		if key == "" {
 			return false
 		}
 		r, _ := http.NewRequest("POST", "http://127.0.0.1:8093/notify", strings.NewReader(`{"message":"New notification"}`))
+		r.Header.Set("Idempotency-Key", delivery)
 		r.Header.Set("Authorization", "Bearer "+key)
 		r.Header.Set("Content-Type", "application/json")
 		res, e := client.Do(r)
@@ -80,4 +81,8 @@ func init() {
 		_, e = w.Write([]byte("Subject: New notification\r\n\r\nOpen your inbox.\r\n"))
 		return e == nil && w.Close() == nil
 	}
+}
+
+func retrySafeHook() bool {
+	return os.Getenv("LAB_HOOK_IDEMPOTENT") == "1" || os.Getenv("LAB_HOOK_TOKEN") == ""
 }
