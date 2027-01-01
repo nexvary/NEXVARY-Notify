@@ -1,0 +1,297 @@
+openapi: 3.0.3
+info:
+  title: NEXVARY Notify
+  version: 1.0.0
+servers:
+- url: /api/v1
+security:
+- bearer: []
+paths:
+  /health:
+    get:
+      summary: public · get health
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+      security: []
+  /ready:
+    get:
+      summary: public · get ready
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+      security: []
+  /events:
+    post:
+      summary: sender · post events
+      responses:
+        '202':
+          description: Success
+        default:
+          description: Error with request_id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: &id001
+              $ref: '#/components/schemas/Event'
+  /events/batch:
+    post:
+      summary: sender · post events/batch
+      responses:
+        '202':
+          description: Success
+        default:
+          description: Error with request_id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: *id001
+              minItems: 1
+              maxItems: 100
+  /events/{id}:
+    get:
+      summary: sender · get events/{id}
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /events/{id}/cancel:
+    post:
+      summary: sender · post events/{id}/cancel
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /overview:
+    get:
+      summary: admin · get overview
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+  /notifications:
+    get:
+      summary: device · get notifications
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+      parameters:
+      - name: offset
+        in: query
+        schema:
+          type: integer
+  /notifications/unread-count:
+    get:
+      summary: device · get notifications/unread-count
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+  /preferences:
+    get:
+      summary: device · get preferences
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+    put:
+      summary: device · put preferences
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                locale:
+                  type: string
+                  enum:
+                  - ar
+                  - en
+                seconds:
+                  type: integer
+                  minimum: 0
+                  maximum: 2592000
+              required:
+              - locale
+              - seconds
+  /stream:
+    get:
+      summary: device · get stream
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+  /devices:
+    get:
+      summary: device · get devices
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+  /notifications/{id}/read:
+    post:
+      summary: device · post notifications/{id}/read
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /notifications/{id}/ack:
+    post:
+      summary: device · post notifications/{id}/ack
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /notifications/read-all:
+    post:
+      summary: device · post notifications/read-all
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+  /subscriptions:
+    post:
+      summary: device · post subscriptions
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                type: &id002
+                  type: string
+                  pattern: ^[A-Za-z0-9_.:-]{1,128}$
+              required:
+              - type
+  /subscriptions/{id}:
+    delete:
+      summary: device · delete subscriptions/{id}
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /devices/{id}:
+    delete:
+      summary: device · delete devices/{id}
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Event:
+      type: object
+      additionalProperties: false
+      properties:
+        event_id: *id002
+        type: *id002
+        recipient:
+          type: object
+          additionalProperties: false
+          properties:
+            user_id: *id002
+          required:
+          - user_id
+        resource_id: *id002
+        template: *id002
+        locale:
+          type: string
+          enum:
+          - ar
+          - en
+        priority:
+          type: string
+          enum:
+          - LOW
+          - NORMAL
+          - HIGH
+          - URGENT
+          - CRITICAL
+        ttl_seconds:
+          type: integer
+          minimum: 1
+          maximum: 604800
+        delay_seconds:
+          type: integer
+          minimum: 0
+      required:
+      - event_id
+      - recipient
+      - type
+      - resource_id

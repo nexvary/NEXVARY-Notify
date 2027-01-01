@@ -1,0 +1,14 @@
+[Unit]
+Description=NEXVARY Notify %i
+After=network.target postgresql.service
+[Service]
+User=notify
+EnvironmentFile=/etc/notify/runtime
+ExecStart=/usr/local/bin/notifyctl %i
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+[Install]
+WantedBy=multi-user.target
