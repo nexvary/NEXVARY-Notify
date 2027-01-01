@@ -29,3 +29,15 @@ call(k,'events',event,202)
 time.sleep(.5)
 assert len(call(u,'notifications'))==1
 print('PASS injected storage-full SQL error rolls back admission and retry succeeds once')
+sql(f"""create function simulate_commit_{app}() returns trigger language plpgsql as $$
+begin raise exception 'synthetic deferred failure' using errcode='40001';end $$;
+create constraint trigger simulate_commit_{app} after insert on jobs deferrable initially deferred for each row when(new.partition_id={int(app)}) execute function simulate_commit_{app}();""")
+event['event_id']='commit'
+try:
+ call(k,'events',event,503)
+ assert sql("select count(*) from events where external_id='commit' and app="+app)=='0'
+finally:
+ sql(f'drop trigger simulate_commit_{app} on jobs; drop function simulate_commit_{app}()')
+one=call(k,'events',event,202)
+assert call(k,'events',event,202)==one
+print('PASS deferred commit failure rolls back outbox and client retry is idempotent')

@@ -1,3 +1,3 @@
-# 1.0.0 development compatibility
+# 1.0.0 internal alpha
 
-REST v1 and PostgreSQL 17 exercised on Linux amd64 using Go 1.24.5. PHP 8.3, TypeScript compiled to ES2022 and Python 3.12 ran locally. Go SDK used a test server. Kotlin and .NET await compilation. ntfy 2.41.0 tested on loopback. Compose v2.40.3 exercised. Debian native services and physical devices remain unqualified.
+Go 1.24.5 and PostgreSQL 17 on Linux amd64. Docker Compose v2.40.3. Debian 12.15 and 13.8 binary smoke in slim containers. PHP 8.3 adapter, Python 3.12, TypeScript/ES2022, React/Chromium and .NET 8 local sends or inbox tests. Kotlin 2.1.21 JVM 21 subscription over HTTPS. Go retry against httptest. ntfy 2.41.0 local baseline. No physical mobile device, booted systemd, Apple or public push qualification.

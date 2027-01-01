@@ -1,3 +1,3 @@
-# INTERNAL ALPHA
+# INTERNAL ALPHA · round 2
 
-Implementation c2f4dfce833435b08103a9d5547c00b01e2a712b on feature/notify-1.0-central-platform. The subsequent documentation commit contains this ledger. The denominator is 118 grouped acceptance criteria across 22 groups. 59 verified in the lab, 42 partial, 15 not tested, 2 field tests required. Only verified criteria count toward 50%. This is a grouped engineering assessment, not a count of every sentence or a production readiness score.
+Implementation bae9718be614258b65c877851843f4e9c270b2d6 on feature/notify-1.0-central-platform. See ROUND-2.md for current evidence. The baseline 118 IDs and criteria are unchanged. 84 verified, 32 partial and two requiring device field tests. This closes 25 of 59 previously outstanding grouped criteria and leaves 34 open. Acceptance is 71.19%. The evidence includes previously verified baseline checks, not 84 new executions. No production or field approval.
