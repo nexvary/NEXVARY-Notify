@@ -13,7 +13,7 @@ function node(tag: string, text = "", cls = "") {
   return x;
 }
 function button(title: string, fn: () => void) {
-  let b = node("button", title);
+  let b = node("button", title) as HTMLButtonElement;
   b.onclick = fn;
   return b;
 }
@@ -103,7 +103,7 @@ async function render() {
       node("h2", t("زمن القبول داخل التطبيق", "In-app latency")),
       node("p", x.types.join(" · ")),
     );
-    for (let k of ["mean_ms", "p95_ms", "p99_ms"]) {
+    for (let k of ["mean_ms","p50_ms", "p95_ms", "p99_ms"]) {
       let line = node("div", "", "line");
       line.append(
         node("small", k.split("_")[0].toUpperCase()),
@@ -198,6 +198,7 @@ async function render() {
         [{ environment: x.environment, queue_limit: data.limit }],
       ],
     ];
+    sections.push(["تسوية التسليم","Delivery reconciliation",data.uncertain]);
     sections.forEach(([a, b], i) => menu.add(new Option(t(a, b), String(i))));
     const detail = node("article"),
       title = node("h2"),
@@ -224,8 +225,35 @@ async function render() {
       );
       grid.replaceChildren();
       if (matches.length) {
-        row(grid, Object.keys(matches[0]), "th");
-        matches.forEach((v) => row(grid, Object.values(v)));
+        const actionable = i===4 || i===20;
+        row(grid, [...Object.keys(matches[0]),...(actionable?[t("إجراء","Action")]:[])], "th");
+        matches.forEach((v) => {
+          row(grid, Object.values(v));
+          if(!actionable)return;
+          const cell=node("td");
+          grid.lastElementChild!.append(cell);
+          const add=(label:string,decision:string)=>{
+            const b=button(label,async()=>{
+              if(!confirm(label+" · "+(v.attempt_id||v.device)))return;
+              b.disabled=true;
+              try{
+                if(i===4)await call("devices/"+v.device,undefined,"DELETE");
+                else await call("reconciliation",{attempt_id:v.attempt_id,decision},"POST");
+                await render();
+                const sel=root.querySelector("select");
+                if(sel){sel.value=String(i);sel.dispatchEvent(new Event("change"));}
+                el("msg").textContent=t("تم الحفظ","Saved");
+              }catch{b.disabled=false;el("msg").textContent=t("تعذر الحفظ، حدّث القائمة","Save failed. Refresh the list.");}
+            });
+            cell.append(b);
+          };
+          if(i===4 && !v.revoked)add(t("إلغاء الجهاز","Revoke device"),"");
+          if(i===20 && !v.decision && !v.receipt){
+            add(t("تأكيد القبول","Confirm acceptance"),"CONFIRM_ACCEPTED");
+            add(t("تأكيد عدم الإرسال وإعادة المحاولة","Confirm unsent and retry"),"CONFIRM_NOT_SENT");
+            add(t("إلغاء","Cancel"),"CANCEL");
+          }
+        });
       } else row(grid, [t("لا توجد نتائج", "No results")]);
     }
     search.oninput = update;

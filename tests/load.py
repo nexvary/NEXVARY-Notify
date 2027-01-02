@@ -26,7 +26,7 @@ def send(i):
  with requests.Session() as s:
   for j in range(0,len(events),50):
    t=time.monotonic()
-   r=s.post('http://127.0.0.1:8080/api/v1/events/batch',headers={'Authorization':'Bearer '+keys[i]},json=events[j:j+50],timeout=15)
+   r=s.post(('http://127.0.0.1:8082' if os.getenv('LAB_PORT')=='8082' else 'http://127.0.0.1:8080')+'/api/v1/events/batch',headers={'Authorization':'Bearer '+keys[i]},json=events[j:j+50],timeout=15)
    assert r.status_code==202,r.text
    samples.append((time.monotonic()-t)*1000)
  return samples

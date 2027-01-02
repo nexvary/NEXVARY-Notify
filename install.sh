@@ -13,4 +13,5 @@ done
 go mod verify
 go mod vendor
 docker compose build api
+docker compose run --rm migrate upgrade --dry-run
 docker compose up -d --no-build

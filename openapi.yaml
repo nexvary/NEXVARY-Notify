@@ -7,6 +7,25 @@ servers:
 security:
 - bearer: []
 paths:
+  /reconciliation:
+    post:
+      summary: Admin review of uncertain delivery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [attempt_id, decision]
+              properties:
+                attempt_id: {type: string, format: uuid}
+                decision: {type: string, enum: [CANCEL, CONFIRM_ACCEPTED, CONFIRM_NOT_SENT]}
+      responses:
+        '200': {description: Decision recorded}
+        '400': {description: Invalid input}
+        '409': {description: Ineligible attempt or decision}
+        default: {description: Access or server error}
   /health:
     get:
       summary: public · get health
@@ -575,7 +594,7 @@ paths:
           type: string
   /devices/{id}:
     delete:
-      summary: device · delete devices/{id}
+      summary: Device self-revocation or application administrator
       responses:
         '200':
           description: Success

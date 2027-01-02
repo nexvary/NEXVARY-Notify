@@ -117,6 +117,37 @@ func api(w http.ResponseWriter, r *http.Request) {
 		out(M{"id": id, "token": raw})
 		return
 	}
+	if role == "admin" && len(parts) == 2 && parts[0] == "devices" && r.Method == "DELETE" {
+		r, e := db.Exec(`with gone as(update credentials set revoked=true where app=$1 and device=$2 and role='device' and not revoked returning app,device)
+ insert into audit(app,entity,actor,action) select app,device,$3,'admin_revoke' from gone`, app, parts[1], device)
+		if e != nil {
+			fail(400)
+			return
+		}
+		n, _ := r.RowsAffected()
+		if n != 1 {
+			fail(404)
+			return
+		}
+		out(M{"revoked": true})
+		return
+	}
+	if role == "admin" && route == "POST reconciliation" {
+		var v struct {
+			Attempt  string `json:"attempt_id"`
+			Decision string `json:"decision"`
+		}
+		if !read(&v) || !valid.MatchString(v.Attempt) {
+			fail(400)
+			return
+		}
+		if !reviewAttempt(app, device, v.Attempt, v.Decision) {
+			fail(409)
+			return
+		}
+		out(M{"reviewed": true})
+		return
+	}
 	if role == "admin" && route == "GET inventory" {
 		b, _ := json.Marshal(catalog)
 		query(inventory, app, string(b))
@@ -127,7 +158,7 @@ func api(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if role == "admin" && route == "GET overview" {
-		query(`select json_build_object('product',product,'org',org,'environment',env,'types',allowed,'devices',(select count(*) from credentials where app=$1 and role='device' and not revoked and expires>now()),'metrics',(select json_build_object('total',count(*),'accepted',count(accepted),'acknowledged',count(ack),'read',count(seen),'mean_ms',avg(extract(epoch from accepted-created)*1000),'p95_ms',percentile_cont(.95) within group(order by extract(epoch from accepted-created)*1000),'p99_ms',percentile_cont(.99) within group(order by extract(epoch from accepted-created)*1000)) from events where app=$1),'queue',(select json_agg(t) from (select channel,state,count(*) from jobs join events on id=event where app=$1 group by channel,state)t),'audit',(select json_agg(t) from (select action,actor,db_actor,at from audit where app=$1 order by at desc limit 30)t)) from apps where id=$1`, app)
+		query(`select json_build_object('product',product,'org',org,'environment',env,'types',allowed,'devices',(select count(*) from credentials where app=$1 and role='device' and not revoked and expires>now()),'metrics',(select json_build_object('total',count(*),'accepted',count(accepted),'acknowledged',count(ack),'read',count(seen),'p50_ms',percentile_cont(.5) within group(order by extract(epoch from accepted-created)*1000),'mean_ms',avg(extract(epoch from accepted-created)*1000),'p95_ms',percentile_cont(.95) within group(order by extract(epoch from accepted-created)*1000),'p99_ms',percentile_cont(.99) within group(order by extract(epoch from accepted-created)*1000)) from events where app=$1),'queue',(select json_agg(t) from (select channel,state,count(*) from jobs join events on id=event where app=$1 group by channel,state)t),'audit',(select json_agg(t) from (select action,actor,db_actor,at from audit where app=$1 order by at desc limit 30)t)) from apps where id=$1`, app)
 		return
 	}
 	if role == "sender" && r.Method == "GET" && len(parts) == 2 && parts[0] == "events" {

@@ -38,6 +38,12 @@ func configureRuntime() {
 	_, e = tx.Exec(`
  revoke create on schema public from public;
  grant usage on schema public to notify_api,notify_worker;
+ grant select on schema_history,schema_registry to notify_api,notify_worker;
+ grant select on delivery_attempts,broker_devices,route_policy to notify_api;
+ grant update(receipt,actor,decision,reviewed) on delivery_attempts to notify_api;
+ grant update(reason) on jobs to notify_api;
+ grant insert,select on delivery_attempts to notify_worker;
+ grant update(receipt,decision,reviewed) on delivery_attempts to notify_worker;
  grant select,insert,update on api_usage to notify_api;
  grant update(dispatching) on jobs to notify_worker;
  grant select on teams,escalation_rules,apps,members,events,jobs,subscriptions,history,audit,credentials to notify_api;

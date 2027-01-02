@@ -15,8 +15,8 @@ with sync_playwright() as p:
  page.wait_for_selector('progress',timeout=5000)
  audit('overview')
  sel=page.locator('#view>select')
- assert sel.locator('option').count()==20
- for n in range(1,20):
+ assert sel.locator('option').count()==21
+ for n in range(1,21):
   sel.select_option(str(n))
   assert page.locator('#view>article:visible table').count()==1
  sel.select_option("3")
@@ -34,5 +34,5 @@ with sync_playwright() as p:
  page.fill('input',os.environ['USER_TOKEN'])
  page.press('input','Enter')
  page.wait_for_function("document.querySelector('pre').textContent.includes('mail.received')")
- print('PASS private GET sandbox, 20 sections, keyboard login and filtered export')
+ print('PASS private GET sandbox, 21 sections, keyboard login and filtered export')
  b.close()

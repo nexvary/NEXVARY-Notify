@@ -62,19 +62,41 @@ func main() {
 	switch a[0] {
 	case "team", "project", "leave", "escalation", "unroute":
 		configureRoute(a)
-	case "migrate":
-		tx, err := db.Begin()
-		must(err)
-		defer tx.Rollback()
-		for _, path := range []string{"migrations/001.sql", "migrations/002.sql", "migrations/003.sql", "migrations/004.sql"} {
-			b, err := files.ReadFile(path)
-			must(err)
-			_, e = tx.Exec(string(b))
-			must(e)
+	case "broker":
+		must(schemaCheck("broker"))
+		if os.Getenv("NTFY_CONFIG_FILE") == "" {
+			log.Fatal("NTFY_CONFIG_FILE required")
 		}
-		must(tx.Commit())
+		if len(a) == 3 && a[1] == "enroll" {
+			must(provisionDevice(a[2]))
+			return
+		}
+		if len(a) != 2 || (a[1] != "reconcile" && a[1] != "watch") {
+			log.Fatal("broker enroll DEVICE | reconcile | watch")
+		}
+		for {
+			must(reconcileBroker())
+			if a[1] == "reconcile" {
+				return
+			}
+			time.Sleep(time.Second)
+		}
+	case "migration":
+		if len(a) != 2 || (a[1] != "status" && a[1] != "verify") {
+			log.Fatal("migration status | verify")
+		}
+		must(schemaCheck(a[1]))
+	case "upgrade", "rollback":
+		if len(a) < 2 || a[1] != "--dry-run" {
+			log.Fatal("--dry-run required")
+		}
+		rollbackTarget = a[2:]
+		must(schemaCheck(a[0]))
+	case "migrate":
+		must(schemaCheck("migrate"))
 		configureRuntime()
 	case "server":
+		must(schemaCheck("server"))
 		d, _ := fs.Sub(files, "dashboard")
 		http.Handle("/", http.FileServer(http.FS(d)))
 		http.HandleFunc("/api/v1/", api)
@@ -97,6 +119,7 @@ func main() {
 		}
 		must(s.ListenAndServe())
 	case "worker":
+		must(schemaCheck("worker"))
 		prepareDrains()
 		go reconcileExpired()
 		for k, p := range providers {

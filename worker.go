@@ -49,7 +49,8 @@ func step() bool {
 		state = "QUEUED"
 		delay = 30
 	default:
-		if _, e = tx.Exec("update jobs set dispatching=true where event=$1 and lease=$2", id, lease); e != nil || tx.Commit() != nil {
+		if _, e = tx.Exec(`with sent as (update jobs set dispatching=true where event=$1 and lease=$2 returning lease,event,channel,partition_id)
+        insert into delivery_attempts(attempt_id,event,channel,app) select lease,event,channel,partition_id from sent`, id, lease); e != nil || tx.Commit() != nil {
 			return false
 		}
 		if name == "ntfy" {
@@ -59,6 +60,8 @@ func step() bool {
 			uid = id + ":" + ch
 		}
 		if providers[name] != nil && providers[name](app, uid, priority) {
+			// Persist the observed response before the separately fenced result write.
+			_, _ = db.Exec("update delivery_attempts set receipt='positive_response',reviewed=clock_timestamp() where attempt_id=$1 and decision is null", lease)
 			break
 		}
 		if providers[name] != nil && (name != "webhook" || !retrySafeHook()) {
@@ -109,7 +112,10 @@ func inboxWorker(shard int) {
 // Only one sweeper per process. A crashed dispatch may have reached its destination.
 func reconcileExpired() {
 	for {
-		db.Exec(`update jobs set state='UNKNOWN_RESULT',reason='reconcile',lease=null,dispatching=false where dispatching and state='PROCESSING' and due<=now()`)
+		db.Exec(`update jobs j set state=case when d.receipt is not null then 'PROVIDER_ACCEPTED' else 'UNKNOWN_RESULT' end,
+ reason=case when d.receipt is not null then 'recorded_response' else 'reconcile' end,lease=null,dispatching=false
+ from delivery_attempts d where j.lease=d.attempt_id and j.dispatching and j.state='PROCESSING' and j.due<=now()`)
+		db.Exec(`update jobs j set state='UNKNOWN_RESULT',reason='legacy_dispatch',lease=null,dispatching=false where dispatching and state='PROCESSING' and due<=now() and not exists(select from delivery_attempts d where d.attempt_id=j.lease)`)
 		time.Sleep(time.Second)
 	}
 }
