@@ -1,0 +1,4 @@
+# Scope of proof
+See checks.txt for generation upgrades, role checks, HTTP regression, broker, Android SDK, recovery, Go tests and review outcomes. Schema owner tests used disposable PostgreSQL databases. Runtime privileges were inspected separately under temporary roles. The Go binary rebuilt after gofmt has SHA-256 ab439811cac430e7977fdc5265501c08387510007568a4ff024664ae0920dae4. Performance raw files use suffix 1 for RC2 and 2 for the retained RC3 implementation prior to formatting.
+
+Chromium and axe covered 21 menus, login by keyboard, inbox and export. The private evidence package includes new dashboard screenshots. No screen reader or full action/role certification. ADMIN-OPERATIONS.csv records the two action surfaces and the scope of other views. See cx.txt, mail.txt and RECORDER-ANDROID-LAB.md. Run python verify.py from this directory to reconcile the original ledger. Inherited rows link back to previous evidence. No field test is counted from a simulation.

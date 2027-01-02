@@ -1,0 +1,2 @@
+# Recovery drill
+tests/restore_rc3.py took a quiescent local PG17 dump in 0.243 s and restored it into a new database with verification in 1.009 s. All 34 event IDs and acceptance timestamps matched by digest, as did grouped job states, nine revoked credentials and schema version. No workers were started there. Zero missing snapshot events. No continuous RPO or full host RTO established. This drill did not run the Compose restore wrapper, PITR, disk exhaustion, broker recovery or live cutover. Keep restored broker credentials quarantined.

@@ -1,0 +1,10 @@
+PHPUnit 12.5.34 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.29
+Configuration: /tmp/rc2hosts/Web-Platform/phpunit.xml
+
+.                                                                   1 / 1 (100%)
+
+Time: 00:01.785, Memory: 61.50 MB
+
+OK (1 test, 45 assertions)

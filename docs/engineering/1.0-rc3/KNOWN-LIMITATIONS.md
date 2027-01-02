@@ -1,0 +1,4 @@
+# Outstanding
+See REMAINING.csv for all 27 criteria. Large-run fairness regressed and 100k throughput fell relative to the fresh RC2 reference. No qualified RC3 soak. No clean Debian 12 or 13 systemd boot (lab PID 1 is tail), multi-host failover, continuous RPO, full-host RTO, protected platform push, complete role workflows, full accessibility or signed release verification. Restore and rollback scripts need end-to-end Compose verification. Broker enrollment and watch require a separate operator. No promise of recall, exactly-once external delivery or offline credential deletion on a disconnected device.
+
+Owner inputs for field work are isolated target devices, authorized test accounts where required and a persistent isolated qualification host. Remaining implementation and lab issues are engineering work. No deployment, release publication, paid service, external credits or customer notification.

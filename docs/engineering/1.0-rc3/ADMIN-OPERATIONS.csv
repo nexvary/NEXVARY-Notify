@@ -1,0 +1,22 @@
+Section,Admin surface,Action,Validation,Complete
+Overview,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+Applications,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+Organizations,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+Users,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+Devices,inventory,revoke,Chromium axe / full role and mutation suite pending,unproven
+Event types,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+Notifications,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+Templates,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+Subscriptions,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+Delivery providers,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+Delivery logs,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+Failed notifications,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+Queue,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+API access,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+Roles,reference,view,Chromium axe / full role and mutation suite pending,unproven
+Audit log,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+Analytics,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+System health,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+Backup and restore,reference,view,Chromium axe / full role and mutation suite pending,unproven
+Settings,inventory,view,Chromium axe / full role and mutation suite pending,unproven
+Reconciliation,inventory,review attempt,Chromium axe / full role and mutation suite pending,unproven
