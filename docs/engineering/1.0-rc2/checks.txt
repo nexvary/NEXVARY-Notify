@@ -1,0 +1,14 @@
+PASS 1000 critical vs 70 low-priority singletons, 1070 accepted, same-shard peers 17 worst preceding hot jobs 16
+PASS organization, app, endpoint and member counters shared, independent control admitted
+PASS dual API sustained seconds 76.77 accepted 1200 limited 1200 minute buckets [(924,), (1476,)]
+PASS injected DDL failure rolled back trigger drop and retained all history
+PASS repeated upgrade, RC2/previous/RC2 worker round trip and one ordered history per job [(10003, 10003, 10003, 50015, 10003)]
+PASS scopes, schema rejection, isolation, concurrent idempotency, ack/read, cancellation, revocation, expiry
+PASS templates, size, enrollment, target, schedule, history
+PASS filters, empty deny, quiet hours, DST
+PASS stream reconnect/revocation and rotation/expiry
+PASS quota rollback, lease reclaim, eight failure attempts, scoped and expired replay
+PASS recurrence, edit pending, action allowlist
+PASS team removal, explicit escalation delegation, suppression on acknowledgment
+PASS crashed dispatch fenced, uncertain result retained, one external attempt
+PASS JVM timeline input, 3 stable segment jobs, 10 unique inbox events after 20 posts, consent and logout

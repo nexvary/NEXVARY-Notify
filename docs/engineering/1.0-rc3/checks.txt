@@ -1,0 +1,23 @@
+PASS clean concurrent install, rollback gate, incompatible worker and checksum failure
+PASS prior generation 1 DDL fault rollback, repeated upgrade and both obsolete migrators rejected
+PASS prior generation 2 DDL fault rollback, repeated upgrade and both obsolete migrators rejected
+PASS notify_api schema visibility and DDL/registry write denial
+PASS notify_worker schema visibility and DDL/registry write denial
+PASS scopes, schema rejection, isolation, concurrent idempotency, ack/read, cancellation, revocation, expiry
+PASS positive evidence recovery, absent evidence held, revoked retry denied, admin-only cancellation/confirmation, duplicate decision rejected, audit count 2
+dump_seconds 0.243 bytes 54112
+restore_and_check_seconds 1.009
+34|20|757dee7a46f3c6dd950a6970cdf94531
+CANCELLED|17
+EXPIRED|1
+PROVIDER_ACCEPTED|31
+9
+5
+ PASS event digest, acceptance, queue counts, revoked count and registry
+PASS ACL isolation, dual acceptance, offline revoke, pending cancellation, restart, broker denial, B only
+PASS concurrent intake at logout
+PASS re-enrollment, expiry, logout all and actual broker denial
+PASS Android API 35 TLS subscription
+ok  	github.com/nexvary/NEXVARY-Notify	0.005s
+ok  	github.com/nexvary/NEXVARY-Notify/sdk/go	0.010s
+PASS go vet

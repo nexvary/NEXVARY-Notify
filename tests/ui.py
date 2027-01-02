@@ -1,0 +1,23 @@
+from playwright.sync_api import sync_playwright
+import os
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ page=b.new_page(viewport={'width':1360,'height':900})
+ page.goto(os.environ['NEXVARY_NOTIFY_URL'])
+ page.fill('#token',os.environ['ADMIN_TOKEN'])
+ page.click('#login')
+ page.wait_for_selector('progress',timeout=4000)
+ page.screenshot(path='overview-ar.png',full_page=True)
+ page.click('#lang')
+ page.click('#mode')
+ page.wait_for_selector('text=Overview')
+ page.screenshot(path='overview-en.png',full_page=True)
+ page.reload()
+ page.select_option('#role','device')
+ page.fill('#token',os.environ['USER_TOKEN'])
+ page.click('#login')
+ page.wait_for_selector('output',timeout=4000)
+ page.set_viewport_size({'width':390,'height':844})
+ page.screenshot(path='center.png',full_page=True)
+ assert page.evaluate('document.documentElement.scrollWidth<=390')
+ b.close()

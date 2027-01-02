@@ -1,0 +1,3 @@
+# NEXVARY Notify 1.0.0 RC3 · HOLD
+
+Code 538ab4a1fbb3d0810618827e2d267a980f247470, prior evidence 081f85531fbf2dd78982813e54da6fc5c011544d. Newly verified DEVICE-003 (device ACL under concurrent requests) and SDK-005 (Android subscription). 89 inherited verified, 2 new, 0 reopened. Four previously verified criteria exercised again in scope (INSTALL-003, PERF-004, CX-003, MAIL-003). SEC-004 quota stress is inherited. Net +2 of 118, +1.69 percentage points before rounding the endpoints. 91 verified (77.12%), 27 remaining. See REMAINING.csv. HOLD until fairness, continuous qualification and host/device risks are addressed.

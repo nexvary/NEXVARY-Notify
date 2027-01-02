@@ -1,0 +1,939 @@
+openapi: 3.0.3
+info:
+  title: NEXVARY Notify
+  version: 1.0.0
+servers:
+- url: /api/v1
+security:
+- bearer: []
+paths:
+  /reconciliation:
+    post:
+      summary: Admin review of uncertain delivery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [attempt_id, decision]
+              properties:
+                attempt_id: {type: string, format: uuid}
+                decision: {type: string, enum: [CANCEL, CONFIRM_ACCEPTED, CONFIRM_NOT_SENT]}
+      responses:
+        '200': {description: Decision recorded}
+        '400': {description: Invalid input}
+        '409': {description: Ineligible attempt or decision}
+        default: {description: Access or server error}
+  /health:
+    get:
+      summary: public · get health
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: &id001
+                    type: string
+                    pattern: ^[A-Za-z0-9_.:-]{1,128}$
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      security: []
+  /ready:
+    get:
+      summary: public · get ready
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      security: []
+  /events:
+    post:
+      summary: sender · post events
+      responses:
+        '202':
+          description: Committed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  duplicate: {type: boolean, description: All event IDs already existed}
+                  ids:
+                    type: array
+                    items:
+                      type: string
+                      format: uuid
+                required:
+                - ids
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: &id002
+              $ref: '#/components/schemas/Event'
+  /events/batch:
+    post:
+      summary: sender · post events/batch
+      responses:
+        '202':
+          description: Committed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  duplicate: {type: boolean, description: All event IDs already existed}
+                  ids:
+                    type: array
+                    items:
+                      type: string
+                      format: uuid
+                required:
+                - ids
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: *id002
+              minItems: 1
+              maxItems: 100
+  /events/{id}:
+    get:
+      summary: sender · get events/{id}
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      summary: sender · patch events/{id}
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                delay_seconds:
+                  type: integer
+                  minimum: 0
+                  maximum: 604800
+              required:
+              - delay_seconds
+  /events/{id}/cancel:
+    post:
+      summary: sender · post events/{id}/cancel
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /overview:
+    get:
+      summary: admin · get overview
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+  /notifications:
+    get:
+      summary: device · get notifications
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      parameters:
+      - name: offset
+        in: query
+        schema:
+          type: integer
+  /notifications/unread-count:
+    get:
+      summary: device · get notifications/unread-count
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+  /preferences:
+    get:
+      summary: device · get preferences
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+    put:
+      summary: device · put preferences
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                locale:
+                  type: string
+                  enum:
+                  - ar
+                  - en
+                seconds:
+                  type: integer
+                  minimum: 0
+                  maximum: 2592000
+              required:
+              - locale
+              - seconds
+  /stream:
+    get:
+      summary: device · get stream
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+  /devices/all:
+    delete:
+      summary: Revoke all device credentials for this member in this application
+      responses:
+        "200": {description: Revoked}
+        "401": {description: Invalid credential}
+  /devices:
+    get:
+      summary: device · get devices
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+    post:
+      summary: admin · post devices
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                user_id: *id001
+              required:
+              - user_id
+  /notifications/{id}/read:
+    post:
+      summary: device · post notifications/{id}/read
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /notifications/{id}/ack:
+    post:
+      summary: device · post notifications/{id}/ack
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /notifications/read-all:
+    post:
+      summary: device · post notifications/read-all
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+  /subscriptions:
+    post:
+      summary: device · post subscriptions
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                type: *id001
+              required:
+              - type
+    get:
+      summary: device · get subscriptions
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+  /subscriptions/{id}:
+    delete:
+      summary: device · delete subscriptions/{id}
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /devices/{id}:
+    delete:
+      summary: Device self-revocation or application administrator
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /inventory:
+    get:
+      summary: admin · get inventory
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+  /events/{id}/history:
+    get:
+      summary: sender · get events/{id}/history
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /quiet-hours:
+    put:
+      summary: device · put quiet-hours
+      responses:
+        '200':
+          description: Success
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                zone:
+                  type: string
+                start:
+                  type: integer
+                  minimum: 0
+                  maximum: 23
+                end:
+                  type: integer
+                  minimum: 0
+                  maximum: 23
+              required:
+              - zone
+              - start
+              - end
+  /schedules:
+    post:
+      summary: sender · post schedules
+      responses:
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+        '202':
+          description: Committed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  ids:
+                    type: array
+                    items:
+                      type: string
+                      format: uuid
+                required:
+                - ids
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                event: *id002
+                count:
+                  type: integer
+                  minimum: 2
+                  maximum: 100
+                every_seconds:
+                  type: integer
+                  minimum: 1
+                  maximum: 604800
+              required:
+              - event
+              - count
+              - every_seconds
+  /teams/{id}/events:
+    post:
+      summary: sender · post teams/{id}/events
+      responses:
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+        '202':
+          description: Committed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  ids:
+                    type: array
+                    items:
+                      type: string
+                      format: uuid
+                required:
+                - ids
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                event_id: *id001
+                type: *id001
+                resource_id: *id001
+                template: &id003
+                  type: string
+                  enum:
+                  - notice
+                  - balance_low
+                  - mail_received
+                  - recording_completed
+                locale: &id004
+                  type: string
+                  enum:
+                  - ar
+                  - en
+                priority: &id005
+                  type: string
+                  enum:
+                  - LOW
+                  - NORMAL
+                  - HIGH
+                  - URGENT
+                  - CRITICAL
+                ttl_seconds: &id006
+                  type: integer
+                  minimum: 1
+                  maximum: 604800
+                delay_seconds: &id007
+                  type: integer
+                  minimum: 0
+                action: &id008
+                  type: string
+                  enum:
+                  - open
+                group_key: *id001
+                category: &id009
+                  type: string
+                  enum:
+                  - informational
+                  - success
+                  - warning
+                  - error
+                  - critical
+                  - security
+                  - billing
+                  - communication
+                  - system
+                  - backup
+                  - recovery
+                  - update
+                  - emergency
+              required:
+              - event_id
+              - type
+              - resource_id
+  /events/{id}/escalate:
+    post:
+      summary: sender · post events/{id}/escalate
+      responses:
+        default:
+          description: Error with request_id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  request_id: *id001
+                  error:
+                    type: string
+                required:
+                - request_id
+                - error
+        '202':
+          description: Committed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  ids:
+                    type: array
+                    items:
+                      type: string
+                      format: uuid
+                required:
+                - ids
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Event:
+      type: object
+      additionalProperties: false
+      properties:
+        event_id: *id001
+        type: *id001
+        recipient:
+          type: object
+          additionalProperties: false
+          properties:
+            user_id: *id001
+          required:
+          - user_id
+        resource_id: *id001
+        template: *id003
+        locale: *id004
+        priority: *id005
+        ttl_seconds: *id006
+        delay_seconds: *id007
+        device_id:
+          type: string
+          format: uuid
+        action: *id008
+        group_key: *id001
+        category: *id009
+      required:
+      - event_id
+      - recipient
+      - type
+      - resource_id

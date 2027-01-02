@@ -1,0 +1,2 @@
+# Engineering decisions
+Keep the four-shard scheduler and remove a repeated policy lookup. Reject tuning that lowered short-run throughput. See PERFORMANCE.md. Require recorded evidence or scoped review for an uncertain delivery. Retain broker state until cleanup. Separate host diagnostics from foreground-service qualification. Maintain HOLD while cross-application fairness and recovery remain open.

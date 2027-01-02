@@ -1,0 +1,6 @@
+# Operational limits
+tests/broker_rc3.py used local ntfy 2.14, deny-all and separate device principals. A and B were accepted, cross-topic polling denied, A revoked during delayed work and broker outage, and the service restarted. Old A failed HTTP authentication after reconciliation while B could still poll and receive. Expiration and logout during concurrent intake also ended in broker denial. See checks.txt. No content already received can be recalled.
+
+The operator checks broker availability and absence in its configured ACL store using ntfy CLI. Deployment must bind that file to the actual broker. Separate this privileged operator from API processes. Verify HTTP denial independently. Automatic teardown of a previously open socket, restoration of stale broker state and withdrawal after a provider call begins remain unproven. SEC-002 stays open.
+
+The attempt ledger records a positive return before finalization. Recovery with no such record holds the job. An admin can confirm acceptance, cancel or certify non-send with a new policy check. decisions are scoped, fenced and audited. This is operator attestation, without a provider receipt lookup. Tests inject expired leases and exercise rejection of unauthorized, repeated and revoked retry requests. Late responses and external exactly-once delivery remain risks.

@@ -1,0 +1,3 @@
+# Security limits
+
+No live providers or customer records were used. Keep operator and sender secrets out of device builds. Only the trusted host may construct Recorder transitions after rechecking session ownership and consent. Existing ntfy broker identities still need separate revocation. Unknown external receipts need reconciliation. Test privileged runtime roles separately before deployment. Stop old processes before upgrade and never apply the older migrator over migration 004. It can reactivate the previous row trigger alongside statement triggers. Roll back only the executable on the retained schema or restore a reviewed backup.

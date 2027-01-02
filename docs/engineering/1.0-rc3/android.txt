@@ -1,0 +1,12 @@
+PASS Android API 35 TLS subscription
+session cbcf4342-dcc0-4254-b777-2c5e9bfd4a67
+uploaded 0
+PASS Android API 35 TLS subscription
+session cbcf4342-dcc0-4254-b777-2c5e9bfd4a67
+uploaded 0
+uploaded 1
+uploaded 2
+ACK 1b2e7c8e-1542-4e1a-ac8e-e14daf70a9b9
+202 {"duplicate":false,"ids":["1b2e7c8e-1542-4e1a-ac8e-e14daf70a9b9"]}
+202 {"duplicate":true,"ids":["1b2e7c8e-1542-4e1a-ac8e-e14daf70a9b9"]}
+1b2e7c8e-1542-4e1a-ac8e-e14daf70a9b9|recording.upload.completed|2027-01-02 11:51:36.105318+00|2027-01-02 11:51:37.312582+00|

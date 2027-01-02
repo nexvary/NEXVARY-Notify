@@ -1,0 +1,21 @@
+PASS scopes, schema rejection, isolation, concurrent idempotency, ack/read, cancellation, revocation, expiry
+PASS crashed dispatch fenced, uncertain result retained, one external attempt
+PASS schema samples, five priorities, 55 unique paged entries and request 601 rejected
+PASS templates, size, enrollment, target, schedule, history
+PASS filters, empty deny, quiet hours, DST
+PASS stream reconnect/revocation and rotation/expiry
+PASS quota rollback, lease reclaim, eight failure attempts, scoped and expired replay
+PASS recurrence, edit pending, action allowlist
+PASS team removal, explicit escalation delegation, suppression on acknowledgment
+PASS injected storage-full SQL error rolls back admission and retry succeeds once
+PASS deferred commit failure rolls back outbox and client retry is idempotent
+PHP 8.3.38 (cli) (built: Dec 19 2026 02:27:54) (NTS)
+PASS structured results, stable identity and unauthorized
+PHP 8.5.14 (cli) (built: Dec 19 2026 02:21:39) (NTS)
+PASS structured results, stable identity and unauthorized
+PASS Kotlin JVM TLS session, preferences, inbox, subscriptions and logout
+overview []
+users []
+inbox []
+PASS private GET sandbox, 20 sections, keyboard login and filtered export
+PASS ntfy cross-topic ACL, A+B acceptance, pending A cancelled, B only, logout all

@@ -1,0 +1,7 @@
+.nx-control-button {
+  min-height: 44px;
+  font-weight: 600;
+}
+.nx-control-button:active {
+  background: var(--nx-panel);
+}

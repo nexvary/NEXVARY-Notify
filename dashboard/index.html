@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>NEXVARY Notify</title>
+  <link rel="stylesheet" href="theme.css" /><link
+    rel="stylesheet"
+    href="button.css"
+  /><link rel="stylesheet" href="style.css" />
+  <header>
+    <strong dir="ltr">◈ &nbsp; NEXVARY &nbsp; <span>Notify</span></strong>
+    <nav aria-label="Display"><button id="lang">English</button> <button id="mode">◐</button></nav>
+  </header>
+  <main>
+    <form>
+      <select id="role">
+        <option value="admin">الإدارة</option>
+        <option value="device">المستخدم</option></select
+      ><input
+        type="password"
+        required
+        autocomplete="off"
+        id="token"
+        placeholder="رمز الدخول"
+      /><button id="login">دخول</button>
+    </form>
+    <div id="msg" role="status"></div>
+    <section id="view"></section>
+  </main>
+  <script type="module" src="app.js"></script>
+</html>

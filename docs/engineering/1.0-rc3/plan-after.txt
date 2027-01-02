@@ -1,0 +1,100 @@
+Update on events (actual time=13.389..13.394 rows=0 loops=1)
+  Buffers: shared hit=4730 read=63 dirtied=56 written=67
+  WAL: records=884 bytes=76621
+  CTE picks
+    ->  Nested Loop (actual time=0.037..0.327 rows=96 loops=1)
+          Buffers: shared hit=145
+          WAL: records=96 bytes=5184
+          ->  Seq Scan on apps a (actual time=0.008..0.015 rows=18 loops=1)
+                Filter: ((id % 4) = 1)
+                Rows Removed by Filter: 53
+                Buffers: shared hit=1
+          ->  Subquery Scan on q (actual time=0.009..0.016 rows=5 loops=18)
+                Buffers: shared hit=144
+                WAL: records=96 bytes=5184
+                ->  Limit (actual time=0.009..0.015 rows=5 loops=18)
+                      Buffers: shared hit=144
+                      WAL: records=96 bytes=5184
+                      ->  LockRows (actual time=0.008..0.014 rows=5 loops=18)
+                            Buffers: shared hit=144
+                            WAL: records=96 bytes=5184
+                            ->  Index Scan using ready_priority on jobs (actual time=0.007..0.010 rows=5 loops=18)
+                                  Index Cond: ((partition_id = a.id) AND (due <= now()))
+                                  Filter: ((channel = 'inapp'::text) AND (state = ANY ('{QUEUED,PROCESSING,RETRYING}'::text[])))
+                                  Buffers: shared hit=48
+  CTE decisions
+    ->  Nested Loop (actual time=0.261..5.560 rows=96 loops=1)
+          Buffers: shared hit=1650 read=10 dirtied=1 written=10
+          WAL: records=96 bytes=5184
+          ->  CTE Scan on picks p (actual time=0.038..0.365 rows=96 loops=1)
+                Buffers: shared hit=145
+                WAL: records=96 bytes=5184
+          ->  Nested Loop (actual time=0.044..0.053 rows=1 loops=96)
+                Join Filter: (m.uid = e.uid)
+                Rows Removed by Join Filter: 7
+                Buffers: shared hit=1505 read=10 dirtied=1 written=10
+                ->  Hash Join (actual time=0.010..0.018 rows=1 loops=96)
+                      Hash Cond: (a_1.id = e.app)
+                      Buffers: shared hit=572 dirtied=1
+                      ->  Seq Scan on apps a_1 (actual time=0.001..0.007 rows=71 loops=96)
+                            Buffers: shared hit=96
+                      ->  Hash (actual time=0.006..0.006 rows=1 loops=96)
+                            Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                            Buffers: shared hit=476 dirtied=1
+                            ->  Index Scan using events_pkey on events e (actual time=0.004..0.005 rows=1 loops=96)
+                                  Index Cond: (id = p.event)
+                                  Buffers: shared hit=476 dirtied=1
+                ->  Index Scan using members_pkey on members m (actual time=0.002..0.004 rows=8 loops=96)
+                      Index Cond: (app = a_1.id)
+                      Buffers: shared hit=653 read=2 written=2
+                SubPlan 2
+                  ->  Index Scan using device_lookup on credentials c (actual time=0.003..0.003 rows=1 loops=96)
+                        Index Cond: ((app = e.app) AND (uid = e.uid))
+                        Filter: (((e.target IS NULL) OR (e.target = device)) AND (expires > now()))
+                        Buffers: shared hit=280 read=8 written=8
+                SubPlan 3
+                  ->  Index Only Scan using subscriptions_pkey on subscriptions s (never executed)
+                        Index Cond: ((app = e.app) AND (uid = e.uid) AND (kind = e.kind))
+                        Heap Fetches: 0
+                SubPlan 5
+                  ->  Index Only Scan using teams_pkey on teams t (never executed)
+                        Index Cond: ((app = e.app) AND (team = e.team) AND (uid = e.uid))
+                        Heap Fetches: 0
+                SubPlan 7
+                  ->  Nested Loop (never executed)
+                        Join Filter: ((e.created + ((e.original_delay)::double precision * '00:00:01'::interval)) >= (parent_event.accepted + ((rule.min_delay)::double precision * '00:00:01'::interval)))
+                        ->  Index Scan using events_pkey on events parent_event (never executed)
+                              Index Cond: (id = e.parent)
+                              Filter: ((accepted IS NOT NULL) AND (ack IS NULL) AND (seen IS NULL) AND (app = e.app) AND (kind = e.kind) AND (expires > now()))
+                        ->  Index Scan using escalation_rules_pkey on escalation_rules rule (never executed)
+                              Index Cond: ((app = e.app) AND (kind = e.kind))
+                              Filter: (delegate = e.uid)
+  CTE finished
+    ->  Update on jobs j (actual time=0.326..6.980 rows=96 loops=1)
+          Buffers: shared hit=3132 read=10 dirtied=2 written=12
+          WAL: records=460 bytes=37478
+          ->  Nested Loop (actual time=0.282..6.076 rows=96 loops=1)
+                Buffers: shared hit=2094 read=10 dirtied=1 written=10
+                WAL: records=96 bytes=5184
+                ->  CTE Scan on decisions d (actual time=0.268..5.632 rows=96 loops=1)
+                      Buffers: shared hit=1650 read=10 dirtied=1 written=10
+                      WAL: records=96 bytes=5184
+                ->  Index Scan using jobs_pkey on jobs j (actual time=0.004..0.004 rows=1 loops=96)
+                      Index Cond: ((event = d.event) AND (channel = 'inapp'::text))
+                      Buffers: shared hit=444
+  ->  Nested Loop (actual time=0.339..9.170 rows=96 loops=1)
+        Buffers: shared hit=3516 read=10 dirtied=2 written=12
+        WAL: records=460 bytes=37478
+        ->  CTE Scan on finished (actual time=0.331..7.045 rows=96 loops=1)
+              Filter: (state = 'PROVIDER_ACCEPTED'::text)
+              Buffers: shared hit=3132 read=10 dirtied=2 written=12
+              WAL: records=460 bytes=37478
+        ->  Index Scan using events_pkey on events (actual time=0.002..0.002 rows=1 loops=96)
+              Index Cond: (id = finished.event)
+              Buffers: shared hit=384
+Planning:
+  Buffers: shared hit=462 read=17 written=6
+Planning Time: 4.130 ms
+Trigger for constraint jobs_event_fkey on jobs: time=3.144 calls=96
+Trigger job_update_trace on jobs: time=4.565 calls=1
+Execution Time: 22.877 ms

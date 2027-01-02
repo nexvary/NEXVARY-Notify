@@ -1,0 +1,142 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--nx-background);
+  color: var(--nx-text);
+  font: 16px/1.7 system-ui;
+}
+header,
+nav,
+form,
+.line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header,
+.line {
+  justify-content: space-between;
+}
+header {
+  border-bottom: 1px solid var(--nx-border);
+  padding: 18px 6%;
+}
+strong {
+  letter-spacing: 2px;
+  font-size: 19px;
+}
+span,
+b {
+  color: var(--nx-accent-foreground, var(--nx-cyan));
+}
+main {
+  width: min(1120px, 90%);
+  margin: 48px auto;
+}
+button,
+select,
+input {
+  font: inherit;
+  border-radius: 9px;
+  border: 1px solid var(--nx-border);
+  background: var(--nx-raised);
+  padding: 7px 16px;
+  color: inherit;
+  max-width: 100%;
+}
+button {
+  cursor: pointer;
+}
+button:hover,
+:focus-visible {
+  outline: var(--nx-focus);
+}
+article {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-border);
+  padding: 24px;
+  border-radius: var(--nx-radius);
+  overflow: auto;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 30px;
+}
+h2 {
+  font-size: 19px;
+  margin-bottom: 16px;
+}
+p,
+small {
+  color: var(--nx-muted);
+}
+.grid,
+.pair {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  margin: 24px 0;
+}
+.pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(370px, 100%), 1fr));
+}
+b {
+  display: block;
+  font: 600 34px/1.6 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+td,
+th {
+  border-top: 1px solid var(--nx-border);
+  text-align: start;
+  padding: 13px 4px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+progress {
+  width: 100%;
+  accent-color: var(--nx-positive);
+}
+#msg {
+  color: var(--nx-critical);
+}
+[hidden] {
+  display: none !important;
+}
+main > section > select {
+  margin-block: 18px;
+}
+article section {
+  margin-top: 18px;
+  border-top: 1px solid var(--nx-border);
+  padding-block: 14px;
+}
+article section strong {
+  letter-spacing: normal;
+  font-size: 16px;
+}
+article section .line {
+  padding: 8px 0;
+}
+article input[type="checkbox"] {
+  accent-color: var(--nx-positive);
+}
+article summary {
+  cursor: pointer;
+}
+article table {
+  overflow-wrap: anywhere;
+}
+article[hidden] {
+  display: none;
+}

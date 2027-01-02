@@ -1,0 +1,6 @@
+# Protecting 004
+005 records ordered SHA-256 checksums, the installation principal, adoption and minimum engine generations. Schema checks share advisory lock (9102,1). Migration takes it exclusively in the same transaction as DDL and registry writes. Existing unregistered installations replay idempotent steps with adoption marked. Adoption cannot attest to historical file contents. Legacy dry-run reports presence and privileges only.
+
+Both startup paths require a compatible registry and exactly two enabled jobs statement triggers with expected event and functions. Superuser installations add an event trigger preventing job_trace. The clean PostgreSQL 17 lab rejected old migration binaries after both upgrade paths, corrupt checksums and a newer required worker. Injected DDL failure rolled back. See tests/schema_rc3.py and checks.txt. Runtime grants were checked with SET ROLE in a rolled-back transaction.
+
+The guard is conditional on superuser privileges. Restrict legacy tools and remove schema ownership from runtime principals. Old binaries do not perform startup checks. Keep generation 2 offline after upgrade. Rollback validates both generation and candidate image before swapping. The shell wrappers were syntax checked only. No full compose cutover or clean Debian pair was qualified.

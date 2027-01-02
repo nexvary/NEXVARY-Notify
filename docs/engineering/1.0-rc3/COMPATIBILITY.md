@@ -1,0 +1,2 @@
+# Compatibility
+Use PostgreSQL 17 schema 5 with generation 3 API and worker. Existing application senders, PHP adapter and Kotlin AAR remain usable in the exercised scenarios. The sender contract and notification paths did not change. New POST /api/v1/reconciliation and administrative device DELETE require a scoped administrator. The dashboard expects the updated inventory. See MIGRATION-SAFETY.md for mixed-version restrictions. The Android package reuses the unchanged SDK binary from the earlier build, now exercised on Android. No all-language compatibility certification.
